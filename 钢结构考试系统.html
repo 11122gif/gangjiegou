@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>钢结构考试系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "SimHei", "PingFang SC", sans-serif; background: #f0f2f5; color: #333; line-height: 1.8; }
+.container { max-width: 900px; margin: 0 auto; padding: 20px; }
+
+/* Header */
+.header { background: linear-gradient(135deg, #1a365d, #2b6cb0); color: white; padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 24px; box-shadow: 0 4px 15px rgba(43,108,176,0.3); }
+.header h1 { font-size: 28px; margin-bottom: 8px; }
+.header p { font-size: 14px; opacity: 0.85; }
+
+/* Timer & Controls */
+.controls-bar { display: flex; justify-content: space-between; align-items: center; background: white; padding: 16px 24px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); flex-wrap: wrap; gap: 10px; }
+.timer { font-size: 20px; font-weight: bold; color: #e53e3e; display: flex; align-items: center; gap: 8px; }
+.timer .icon { font-size: 22px; }
+.controls-bar .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: bold; transition: all 0.3s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.btn-primary { background: #2b6cb0; color: white; }
+.btn-success { background: #38a169; color: white; }
+.btn-warning { background: #ed8936; color: white; }
+.btn-danger { background: #e53e3e; color: white; }
+.btn-outline { background: white; color: #2b6cb0; border: 2px solid #2b6cb0; }
+
+/* Progress */
+.progress-bar { background: #e2e8f0; border-radius: 10px; height: 8px; margin-bottom: 20px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #2b6cb0, #4299e1); border-radius: 10px; transition: width 0.5s ease; }
+
+/* Navigation tabs */
+.nav-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.nav-tab { padding: 8px 16px; border: 2px solid #e2e8f0; border-radius: 8px; background: white; cursor: pointer; font-size: 13px; font-weight: bold; transition: all 0.3s; }
+.nav-tab:hover { border-color: #2b6cb0; color: #2b6cb0; }
+.nav-tab.active { background: #2b6cb0; color: white; border-color: #2b6cb0; }
+.nav-tab .count { background: rgba(255,255,255,0.3); padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 4px; }
+.nav-tab.active .count { background: rgba(255,255,255,0.3); }
+
+/* Section */
+.section { background: white; border-radius: 12px; padding: 28px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: none; }
+.section.active { display: block; }
+.section-title { font-size: 20px; color: #1a365d; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 3px solid #2b6cb0; }
+
+/* Question */
+.question { margin-bottom: 24px; padding: 16px; border-radius: 8px; background: #f7fafc; border-left: 4px solid #2b6cb0; }
+.question.correct { border-left-color: #38a169; background: #f0fff4; }
+.question.wrong { border-left-color: #e53e3e; background: #fff5f5; }
+.question.partial { border-left-color: #ed8936; background: #fffaf0; }
+.q-number { font-weight: bold; color: #2b6cb0; margin-bottom: 8px; font-size: 15px; }
+.q-text { margin-bottom: 12px; font-size: 15px; }
+
+/* Options */
+.options { display: flex; flex-direction: column; gap: 8px; }
+.option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s; border: 2px solid transparent; font-size: 14px; }
+.option:hover { background: #edf2f7; border-color: #bee3f8; }
+.option.selected { background: #ebf8ff; border-color: #2b6cb0; }
+.option.correct-answer { background: #c6f6d5 !important; border-color: #38a169 !important; }
+.option.wrong-answer { background: #fed7d7 !important; border-color: #e53e3e !important; }
+.option input[type="radio"] { margin-top: 4px; accent-color: #2b6cb0; }
+
+/* Text input */
+.text-input { width: 100%; padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px; font-family: inherit; transition: border-color 0.3s; }
+.text-input:focus { outline: none; border-color: #2b6cb0; }
+.text-input.correct { border-color: #38a169; background: #f0fff4; }
+.text-input.wrong { border-color: #e53e3e; background: #fff5f5; }
+
+/* Textarea */
+.text-area { width: 100%; min-height: 120px; padding: 12px 14px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical; transition: border-color 0.3s; line-height: 1.8; }
+.text-area:focus { outline: none; border-color: #2b6cb0; }
+
+/* Answer hint */
+.answer-hint { margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 13px; display: none; }
+.answer-hint.show { display: block; }
+.answer-hint.correct { background: #c6f6d5; color: #22543d; }
+.answer-hint.wrong { background: #fed7d7; color: #742a2a; }
+.answer-hint.partial { background: #fefcbf; color: #744210; }
+
+/* Score panel */
+.score-panel { display: none; background: white; border-radius: 12px; padding: 30px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); text-align: center; }
+.score-panel.show { display: block; }
+.score-big { font-size: 64px; font-weight: bold; color: #2b6cb0; margin: 16px 0; }
+.score-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin-top: 24px; }
+.score-card { padding: 16px; border-radius: 10px; text-align: center; }
+.score-card .label { font-size: 13px; color: #718096; margin-bottom: 4px; }
+.score-card .value { font-size: 24px; font-weight: bold; }
+.score-card.blue { background: #ebf8ff; color: #2b6cb0; }
+.score-card.green { background: #f0fff4; color: #38a169; }
+.score-card.red { background: #fff5f5; color: #e53e3e; }
+.score-card.orange { background: #fffaf0; color: #ed8936; }
+
+/* Footer */
+.footer { text-align: center; padding: 20px; color: #a0aec0; font-size: 12px; }
+
+/* Print styles */
+@media print {
+  .controls-bar, .nav-tabs, .btn, .progress-bar, .footer { display: none !important; }
+  .section { display: block !important; page-break-inside: avoid; }
+  .question { break-inside: avoid; }
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .container { padding: 12px; }
+  .header h1 { font-size: 22px; }
+  .controls-bar { flex-direction: column; text-align: center; }
+  .section { padding: 16px; }
+  .score-big { font-size: 48px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <h1>🏗️ 钢结构原理考试</h1>
+  <p>共四大题型 · 选择题30题 · 填空题16题 · 名词解释8题 · 简答题6题</p>
+</div>
+
+<div class="controls-bar">
+  <div class="timer">
+    <span class="icon">⏱️</span>
+    <span id="timerDisplay">00:00:00</span>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-outline" onclick="resetExam()">🔄 重新开始</button>
+    <button class="btn btn-warning" onclick="showAnswers()">📖 查看答案</button>
+    <button class="btn btn-success" onclick="submitExam()">✅ 交卷评分</button>
+  </div>
+</div>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+<div class="nav-tabs" id="navTabs">
+  <div class="nav-tab active" onclick="switchSection(0)">一、选择题 <span class="count">30</span></div>
+  <div class="nav-tab" onclick="switchSection(1)">二、填空题 <span class="count">16</span></div>
+  <div class="nav-tab" onclick="switchSection(2)">三、名词解释 <span class="count">8</span></div>
+  <div class="nav-tab" onclick="switchSection(3)">四、简答题 <span class="count">6</span></div>
+</div>
+
+<div class="score-panel" id="scorePanel">
+  <h2 style="color:#1a365d;">📊 考试成绩</h2>
+  <div class="score-big" id="totalScore">0</div>
+  <p style="color:#718096;" id="scoreComment">加油！继续努力！</p>
+  <div class="score-detail" id="scoreDetail"></div>
+</div>
+
+<!-- 一、选择题 -->
+<div class="section active" id="section0">
+<div class="section-title">一、选择题（每题2分，共60分）</div>
+<div id="choiceQuestions"></div>
+</div>
+
+<!-- 二、填空题 -->
+<div class="section" id="section1">
+<div class="section-title">二、填空题（每空1分，共16分）</div>
+<div id="fillQuestions"></div>
+</div>
+
+<!-- 三、名词解释 -->
+<div class="section" id="section2">
+<div class="section-title">三、名词解释（每题3分，共24分）</div>
+<div id="termQuestions"></div>
+</div>
+
+<!-- 四、简答题 -->
+<div class="section" id="section3">
+<div class="section-title">四、简答题（每题5分，共30分）</div>
+<div id="essayQuestions"></div>
+</div>
+
+<div class="footer">钢结构原理考试系统 · 双击HTML文件即可打开使用</div>
+</div>
+
+<script>
+// ==================== 题库数据 ====================
+const choiceData = [
+  {q:"下列连接中，属于永久性连接的是（ ）。", opts:["焊缝连接","普通螺栓","高强螺栓","销轴连接"], ans:0},
+  {q:"摩擦型高强螺栓施工时，必须严格控制的参数是（ ）。", opts:["螺栓长度","预拉力","螺栓直径","连接板厚度"], ans:1},
+  {q:"轴心受压构件中，a类截面的稳定系数φ相比b类截面（ ）。", opts:["更小","更大","相等","无规律"], ans:1},
+  {q:"钢梁发生整体失稳时，构件会产生（ ）。", opts:["侧向弯扭变形","竖向弯曲","局部凹陷","剪切滑移"], ans:0},
+  {q:"钢梁腹板设置纵向加劲肋，主要抵抗（ ）。", opts:["局部压应力","剪切应力","弯曲压应力","温度应力"], ans:2},
+  {q:"钢结构疲劳破坏主要发生在（ ）荷载作用下。", opts:["静力恒载","反复动力","一次性冲击","长期均布"], ans:1},
+  {q:"普通螺栓受拉破坏时，破坏位置一般在（ ）。", opts:["螺栓杆光滑段","螺栓螺纹处","连接板接触面","螺栓头部"], ans:1},
+  {q:"轴心受压构件的刚度验算指标是（ ）。", opts:["应力","挠度","稳定系数","长细比"], ans:3},
+  {q:"钢梁强度计算中，不考虑塑性发展时，塑性发展系数取值为（ ）。", opts:["1.0","1.05","1.20","1.35"], ans:0},
+  {q:"压弯构件弯矩作用平面外失稳属于（ ）失稳。", opts:["弯曲","剪切","弯扭","局部"], ans:2},
+  {q:"钢材的脆性转变温度越低，则钢材的（ ）越好。", opts:["弹性模量","高温强度","低温韧性","塑性变形"], ans:2},
+  {q:"钢结构正常使用极限状态验算，主要控制（ ）。", opts:["强度","变形","承载力","稳定"], ans:1},
+  {q:"E50型电焊条适配下列哪种钢材焊接（ ）。", opts:["Q235","Q355","HPB300","铸铁"], ans:1},
+  {q:"截面回转半径i的物理意义是反映构件（ ）。", opts:["截面面积大小","截面抗弯刚度","构件长度","钢材强度"], ans:1},
+  {q:"吊车梁设置加劲肋，重点防范（ ）带来的局部压溃破坏。", opts:["地震作用","自重荷载","风荷载","吊车集中轮压"], ans:3},
+  {q:"钢材的（ ）是衡量钢材塑性优劣的重要指标。", opts:["抗拉强度","硬度","屈服强度","伸长率"], ans:3},
+  {q:"下列钢材牌号中，属于低合金高强度结构钢的是（ ）。", opts:["Q235B","Q355NL","HPB300","HRB400"], ans:1},
+  {q:"钢结构设计中，可变荷载的分项系数取值为（ ）。", opts:["1.0","1.2","1.4","1.5"], ans:2},
+  {q:"钢材在低温环境下发生脆性断裂的主要原因是（ ）降低。", opts:["抗拉强度","屈服强度","冲击韧性","弹性模量"], ans:2},
+  {q:"下列连接方式中，属于可拆卸连接的是（ ）。", opts:["焊缝连接","熔透焊连接","铆钉连接","普通螺栓连接"], ans:3},
+  {q:"摩擦型高强度螺栓依靠（ ）传递外力。", opts:["接触面摩擦力","螺栓杆承压","连接板承压","螺栓杆受剪"], ans:0},
+  {q:"轴心受压构件的稳定系数φ值，主要与（ ）有关。", opts:["钢材强度","截面面积","构件长度","长细比"], ans:3},
+  {q:"钢梁的整体稳定计算公式中，稳定应力不得超过钢材的（ ）。", opts:["抗拉强度","弹性极限","比例极限","屈服强度"], ans:3},
+  {q:"为防止钢梁腹板局部失稳，设置（ ）主要用于防止剪切屈曲。", opts:["支承加劲肋","短加劲肋","横向加劲肋","纵向加劲肋"], ans:2},
+  {q:"钢结构疲劳破坏属于（ ）破坏。", opts:["塑性","脆性","延性","弹塑性"], ans:1},
+  {q:"承压型高强度螺栓在荷载增大后，依靠（ ）传递剪力。", opts:["摩擦力","螺栓杆剪切和承压","连接板张拉","螺栓预拉力"], ans:1},
+  {q:"轴心受拉构件的承载力极限状态控制指标是（ ）。", opts:["稳定","强度","刚度","疲劳"], ans:1},
+  {q:"钢梁挠度验算属于（ ）极限状态。", opts:["承载能力","抗震","疲劳","正常使用"], ans:3},
+  {q:"构件长细比λ的计算公式为（ ）。", opts:["λ=i/l₀","λ=A/i","λ=l₀/i","λ=l₀/A"], ans:2},
+  {q:"在钢梁支座处设置支承加劲肋，主要目的是抵抗（ ）。", opts:["温度应力","局部压应力","剪应力","弯曲应力"], ans:1},
+];
+
+const fillData = [
+  {q:"钢结构设计采用________设计法，将极限状态分为承载能力极限状态和正常使用极限状态。", ans:["概率极限状态","概率极限状态设计","概率极限"]},
+  {q:"焊缝连接按受力形式可分为对接焊缝和________焊缝。", ans:["角","角焊缝"]},
+  {q:"普通螺栓连接受剪时，破坏形式有螺栓剪切破坏、________和板件拉断破坏。", ans:["孔壁承压破坏","承压破坏","孔壁承压"]},
+  {q:"高强度螺栓分为摩擦型和________两类。", ans:["承压型","承压"]},
+  {q:"轴心受压构件的失稳形式有弯曲失稳、扭转失稳和________。", ans:["弯扭失稳","弯扭"]},
+  {q:"钢梁的破坏形式主要有强度破坏、________和局部失稳破坏。", ans:["整体失稳","整体失稳破坏"]},
+  {q:"为控制钢结构构件刚度，需验算构件的________。", ans:["长细比","挠度"]},
+  {q:"残余应力会________轴心受压构件的稳定承载力（填提高/降低）。", ans:["降低"]},
+  {q:"钢梁翼缘主要承受________应力，腹板主要承受剪应力。", ans:["弯曲","弯曲正","正"]},
+  {q:"钢材中有害杂质________会导致钢材冷脆性增大。", ans:["磷","P","磷(P)"]},
+  {q:"角焊缝按照施焊位置分为平焊、立焊、横焊和________。", ans:["仰焊"]},
+  {q:"实腹式轴心受压构件截面分类：________、________、________、________四类。", ans:["a","b","c","d"], blanks:4},
+  {q:"钢梁失稳分为整体失稳和________失稳两大类。", ans:["局部"]},
+  {q:"钢结构受压构件需严格限制________，防止构件柔度过大。", ans:["长细比"]},
+  {q:"钢梁腹板中部主要承受________应力。", ans:["剪","剪切"]},
+  {q:"单轴对称截面压杆容易发生________失稳。", ans:["弯扭"]},
+];
+
+const termData = [
+  {q:"剪切中心", ans:"剪力合力作用线通过截面不产生扭转的点。", kw:["剪力","合力","截面","不产生","扭转","作用线","交点","通过"]},
+  {q:"整体失稳", ans:"构件整体发生变形而丧失承载力的屈曲现象。", kw:["构件","整体","变形","屈曲","丧失","承载力","平衡","分支"]},
+  {q:"弹塑性设计", ans:"考虑截面塑性发展求极限承载力的设计方法。", kw:["塑性","截面","发展","塑性铰","极限","承载力","利用","内力重分布"]},
+  {q:"柱子曲线", ans:"稳定系数与长细比关系的截面分类曲线。", kw:["稳定系数","长细比","关系","曲线","截面","分类","a","b","c","d","φ"]},
+  {q:"轴心受压构件", ans:"轴向压力与构件轴线重合的受压构件。", kw:["轴向","压力","轴线","重合","弯曲","失稳","稳定","承载力"]},
+  {q:"局部失稳", ans:"板件局部区域因宽厚比过大产生的屈曲现象。", kw:["板件","局部","屈曲","薄板","宽厚比","腹板","翼缘","翘曲"]},
+  {q:"实腹式截面", ans:"由腹板和翼缘整体轧制或焊接组成的截面。", kw:["腹板","翼缘","整体","轧制","焊接","组成","开口","截面"]},
+  {q:"截面的塑性发展系数", ans:"考虑截面塑性发展的弹塑性极限弯矩系数。", kw:["塑性","截面","模量","弹塑性","极限","弯矩","γ","发展","系数"]},
+];
+
+const essayData = [
+  {q:"钢梁局部失稳的原因及防止措施。", kw:["腹板","翼缘","宽厚比","加劲肋","局部","屈曲","板件","薄","限制","厚度"]},
+  {q:"受弯构件的强度验算内容包括哪些？", kw:["抗弯","抗剪","局部承压","折算","强度","正应力","剪应力","翼缘","腹板","验算"]},
+  {q:"试简述普通螺栓抗剪连接达到承载力极限时，可能发生的几种破坏形式？", kw:["剪切","承压","孔壁","拉断","净截面","螺栓","板件","滑移","破坏","形式"]},
+  {q:"轴心受压构件为什么要验算整体稳定？", kw:["长细比","屈曲","承载力","低于","强度","失稳","欧拉","临界","稳定","应力"]},
+  {q:"角焊缝的焊脚尺寸既不能太大，也不能太小，为什么？", kw:["热影响","咬边","烧穿","尺寸","板厚","冷却","裂纹","应力集中","焊脚","太小"]},
+  {q:"轴心受压构件的验算内容包括哪些？", kw:["强度","稳定","刚度","长细比","局部","整体","净截面","毛截面","承载力","验算"]},
+];
+
+// ==================== 渲染题目 ====================
+function renderChoiceQuestions() {
+  const container = document.getElementById('choiceQuestions');
+  let html = '';
+  choiceData.forEach((item, i) => {
+    html += `<div class="question" id="choice_q${i}">
+      <div class="q-number">第${i+1}题（2分）</div>
+      <div class="q-text">${item.q}</div>
+      <div class="options">`;
+    const labels = ['A','B','C','D'];
+    item.opts.forEach((opt, j) => {
+      html += `<label class="option" id="choice_opt_${i}_${j}" onclick="selectChoice(${i},${j})">
+        <input type="radio" name="choice_${i}" value="${j}"> ${labels[j]}、${opt}
+      </label>`;
+    });
+    html += `</div><div class="answer-hint" id="choice_hint_${i}"></div></div>`;
+  });
+  container.innerHTML = html;
+}
+
+function renderFillQuestions() {
+  const container = document.getElementById('fillQuestions');
+  let html = '';
+  fillData.forEach((item, i) => {
+    const blanks = item.blanks || 1;
+    let qText = item.q;
+    let inputsHtml = '';
+    for (let b = 0; b < blanks; b++) {
+      const id = `fill_${i}_${b}`;
+      inputsHtml += `<input type="text" class="text-input" id="${id}" placeholder="请填写第${b+1}空" style="margin:4px 0;max-width:300px;"> `;
+    }
+    html += `<div class="question" id="fill_q${i}">
+      <div class="q-number">第${i+1}题（${blanks}分）</div>
+      <div class="q-text">${qText}</div>
+      <div>${inputsHtml}</div>
+      <div class="answer-hint" id="fill_hint_${i}"></div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+function renderTermQuestions() {
+  const container = document.getElementById('termQuestions');
+  let html = '';
+  termData.forEach((item, i) => {
+    html += `<div class="question" id="term_q${i}">
+      <div class="q-number">第${i+1}题（3分）</div>
+      <div class="q-text">请解释名词：${item.q}</div>
+      <textarea class="text-area" id="term_${i}" placeholder="请在此输入您的解释..."></textarea>
+      <div class="answer-hint" id="term_hint_${i}"></div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+function renderEssayQuestions() {
+  const container = document.getElementById('essayQuestions');
+  let html = '';
+  essayData.forEach((item, i) => {
+    html += `<div class="question" id="essay_q${i}">
+      <div class="q-number">第${i+1}题（5分）</div>
+      <div class="q-text">${item.q}</div>
+      <textarea class="text-area" id="essay_${i}" placeholder="请在此输入您的回答..." style="min-height:160px;"></textarea>
+      <div class="answer-hint" id="essay_hint_${i}"></div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+// ==================== 交互功能 ====================
+let userChoices = {};
+function selectChoice(qIdx, optIdx) {
+  // 如果该题已经作答过，不允许更改
+  if (userChoices[qIdx] !== undefined) return;
+  userChoices[qIdx] = optIdx;
+  const correctAns = choiceData[qIdx].ans;
+  const qEl = document.getElementById(`choice_q${qIdx}`);
+  const hintEl = document.getElementById(`choice_hint_${qIdx}`);
+
+  // 禁用该题所有选项的点击
+  document.querySelectorAll(`input[name="choice_${qIdx}"]`).forEach((inp, j) => {
+    inp.disabled = true;
+    const optEl = document.getElementById(`choice_opt_${qIdx}_${j}`);
+    optEl.style.pointerEvents = 'none';
+    if (j === optIdx) optEl.classList.add('selected');
+    if (j === correctAns) optEl.classList.add('correct-answer');
+    if (j === optIdx && j !== correctAns) optEl.classList.add('wrong-answer');
+  });
+
+  if (optIdx === correctAns) {
+    qEl.classList.add('correct');
+    hintEl.className = 'answer-hint show correct';
+    hintEl.textContent = '✅ 回答正确！';
+  } else {
+    qEl.classList.add('wrong');
+    hintEl.className = 'answer-hint show wrong';
+    hintEl.textContent = `❌ 回答错误，正确答案：${'ABCD'[correctAns]}、${choiceData[qIdx].opts[correctAns]}`;
+  }
+  updateProgress();
+}
+
+function switchSection(idx) {
+  document.querySelectorAll('.section').forEach((s, i) => {
+    s.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.nav-tab').forEach((t, i) => {
+    t.classList.toggle('active', i === idx);
+  });
+}
+
+function updateProgress() {
+  let total = 0, answered = 0;
+  // Choice
+  total += choiceData.length;
+  answered += Object.keys(userChoices).length;
+  // Fill
+  fillData.forEach((item, i) => {
+    const blanks = item.blanks || 1;
+    total += blanks;
+    for (let b = 0; b < blanks; b++) {
+      const val = document.getElementById(`fill_${i}_${b}`)?.value.trim();
+      if (val) answered++;
+    }
+  });
+  // Term
+  total += termData.length;
+  termData.forEach((_, i) => {
+    if (document.getElementById(`term_${i}`)?.value.trim()) answered++;
+  });
+  // Essay
+  total += essayData.length;
+  essayData.forEach((_, i) => {
+    if (document.getElementById(`essay_${i}`)?.value.trim()) answered++;
+  });
+  const pct = total > 0 ? Math.round(answered / total * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// Listen for input changes to update progress
+document.addEventListener('input', (e) => {
+  if (e.target.classList.contains('text-input') || e.target.classList.contains('text-area')) {
+    updateProgress();
+  }
+});
+
+// ==================== 计时器 ====================
+let timerSeconds = 0;
+let timerInterval = null;
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    const h = String(Math.floor(timerSeconds / 3600)).padStart(2, '0');
+    const m = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, '0');
+    const s = String(timerSeconds % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = `${h}:${m}:${s}`;
+  }, 1000);
+}
+
+// ==================== 评分系统 ====================
+function submitExam() {
+  let choiceScore = 0, fillScore = 0, termScore = 0, essayScore = 0;
+  let choiceTotal = choiceData.length * 2;
+  let fillTotal = 0;
+  fillData.forEach(item => fillTotal += (item.blanks || 1));
+  let termTotal = termData.length * 3;
+  let essayTotal = essayData.length * 5;
+
+  // === 选择题评分 ===
+  choiceData.forEach((item, i) => {
+    const qEl = document.getElementById(`choice_q${i}`);
+    const hintEl = document.getElementById(`choice_hint_${i}`);
+    const userAns = userChoices[i];
+    if (userAns === item.ans) {
+      choiceScore += 2;
+      qEl.classList.add('correct');
+      hintEl.className = 'answer-hint show correct';
+      hintEl.textContent = '✅ 回答正确！';
+    } else {
+      qEl.classList.add('wrong');
+      hintEl.className = 'answer-hint show wrong';
+      if (userAns !== undefined) {
+        document.getElementById(`choice_opt_${i}_${userAns}`).classList.add('wrong-answer');
+      }
+      document.getElementById(`choice_opt_${i}_${item.ans}`).classList.add('correct-answer');
+      hintEl.textContent = `❌ 回答错误，正确答案：${'ABCD'[item.ans]}`;
+    }
+  });
+
+  // === 填空题评分 ===
+  fillData.forEach((item, i) => {
+    const blanks = item.blanks || 1;
+    let qCorrect = true;
+    for (let b = 0; b < blanks; b++) {
+      const input = document.getElementById(`fill_${i}_${b}`);
+      const userVal = input.value.trim().replace(/\s/g, '');
+      const isCorrect = item.ans.some(a => userVal.includes(a) || a.includes(userVal)) && userVal.length > 0;
+      if (isCorrect) {
+        fillScore += 1;
+        input.classList.add('correct');
+      } else {
+        qCorrect = false;
+        input.classList.add('wrong');
+      }
+    }
+    const hintEl = document.getElementById(`fill_hint_${i}`);
+    hintEl.className = 'answer-hint show ' + (qCorrect ? 'correct' : 'wrong');
+    if (qCorrect) {
+      hintEl.textContent = '✅ 回答正确！';
+    } else {
+      hintEl.textContent = `❌ 正确答案：${item.ans.join(' / ')}`;
+    }
+    // 显示所有填空答案
+    for (let b = 0; b < blanks; b++) {
+      const input = document.getElementById(`fill_${i}_${b}`);
+      input.value = item.ans[b] || item.ans[0];
+      input.disabled = true;
+    }
+  });
+
+  // === 名词解释评分（关键词匹配） ===
+  termData.forEach((item, i) => {
+    const text = document.getElementById(`term_${i}`).value.trim();
+    const hintEl = document.getElementById(`term_hint_${i}`);
+    const qEl = document.getElementById(`term_q${i}`);
+    let matched = 0;
+    if (text.length > 0) {
+      item.kw.forEach(kw => {
+        if (text.includes(kw)) matched++;
+      });
+    }
+    const ratio = matched / item.kw.length;
+    let score = 0;
+    if (ratio >= 0.6) score = 3;
+    else if (ratio >= 0.4) score = 2;
+    else if (ratio >= 0.2) score = 1;
+    termScore += score;
+
+    if (score >= 2) {
+      qEl.classList.add('correct');
+      hintEl.className = 'answer-hint show correct';
+      hintEl.textContent = `✅ 得分：${score}/3 分（关键词匹配度：${Math.round(ratio*100)}%）\n💡 参考答案：${item.ans}`;
+    } else if (score > 0) {
+      qEl.classList.add('partial');
+      hintEl.className = 'answer-hint show partial';
+      hintEl.textContent = `⚠️ 得分：${score}/3 分（关键词匹配度：${Math.round(ratio*100)}%），建议补充更多关键内容\n💡 参考答案：${item.ans}`;
+    } else {
+      qEl.classList.add('wrong');
+      hintEl.className = 'answer-hint show wrong';
+      hintEl.textContent = `❌ 得分：0/3 分。参考关键词：${item.kw.join('、')}\n💡 参考答案：${item.ans}`;
+    }
+    // 禁用名词解释文本框
+    document.getElementById(`term_${i}`).disabled = true;
+  });
+
+  // === 简答题评分（关键词匹配） ===
+  essayData.forEach((item, i) => {
+    const text = document.getElementById(`essay_${i}`).value.trim();
+    const hintEl = document.getElementById(`essay_hint_${i}`);
+    const qEl = document.getElementById(`essay_q${i}`);
+    let matched = 0;
+    if (text.length > 0) {
+      item.kw.forEach(kw => {
+        if (text.includes(kw)) matched++;
+      });
+    }
+    const ratio = matched / item.kw.length;
+    let score = 0;
+    if (ratio >= 0.7) score = 5;
+    else if (ratio >= 0.5) score = 4;
+    else if (ratio >= 0.35) score = 3;
+    else if (ratio >= 0.2) score = 2;
+    else if (ratio >= 0.1) score = 1;
+    essayScore += score;
+
+    if (score >= 4) {
+      qEl.classList.add('correct');
+      hintEl.className = 'answer-hint show correct';
+      hintEl.textContent = `✅ 得分：${score}/5 分（关键词匹配度：${Math.round(ratio*100)}%）`;
+    } else if (score >= 2) {
+      qEl.classList.add('partial');
+      hintEl.className = 'answer-hint show partial';
+      hintEl.textContent = `⚠️ 得分：${score}/5 分（关键词匹配度：${Math.round(ratio*100)}%），建议补充更多要点`;
+    } else {
+      qEl.classList.add('wrong');
+      hintEl.className = 'answer-hint show wrong';
+      hintEl.textContent = `❌ 得分：${score}/5 分。参考要点：${item.kw.join('、')}`;
+    }
+    // 禁用简答题文本框
+    document.getElementById(`essay_${i}`).disabled = true;
+  });
+
+  // === 显示成绩 ===
+  const total = choiceScore + fillScore + termScore + essayScore;
+  const maxTotal = choiceTotal + fillTotal + termTotal + essayTotal;
+  const panel = document.getElementById('scorePanel');
+  panel.classList.add('show');
+  document.getElementById('totalScore').textContent = total + ' / ' + maxTotal;
+
+  let comment = '';
+  const pct = total / maxTotal * 100;
+  if (pct >= 90) comment = '🎉 优秀！掌握非常扎实！';
+  else if (pct >= 80) comment = '👏 良好！继续保持！';
+  else if (pct >= 70) comment = '👍 中等，部分知识点需要加强。';
+  else if (pct >= 60) comment = '⚠️ 及格，需要重点复习薄弱环节。';
+  else comment = '💪 不及格，建议系统复习后再测试。';
+  document.getElementById('scoreComment').textContent = comment;
+
+  document.getElementById('scoreDetail').innerHTML = `
+    <div class="score-card blue"><div class="label">选择题</div><div class="value">${choiceScore}/${choiceTotal}</div></div>
+    <div class="score-card green"><div class="label">填空题</div><div class="value">${fillScore}/${fillTotal}</div></div>
+    <div class="score-card orange"><div class="label">名词解释</div><div class="value">${termScore}/${termTotal}</div></div>
+    <div class="score-card red"><div class="label">简答题</div><div class="value">${essayScore}/${essayTotal}</div></div>
+  `;
+
+  // 滚动到顶部查看成绩
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showAnswers() {
+  if (!confirm('确定要查看所有答案吗？查看后本次作答将显示正确答案。')) return;
+
+  // 选择题
+  choiceData.forEach((item, i) => {
+    const hintEl = document.getElementById(`choice_hint_${i}`);
+    hintEl.className = 'answer-hint show correct';
+    hintEl.textContent = `💡 正确答案：${'ABCD'[item.ans]}、${item.opts[item.ans]}`;
+    document.getElementById(`choice_opt_${i}_${item.ans}`).classList.add('correct-answer');
+  });
+
+  // 填空题
+  fillData.forEach((item, i) => {
+    const hintEl = document.getElementById(`fill_hint_${i}`);
+    hintEl.className = 'answer-hint show correct';
+    hintEl.textContent = `💡 正确答案：${item.ans.join(' / ')}`;
+  });
+
+  // 名词解释
+  termData.forEach((item, i) => {
+    const hintEl = document.getElementById(`term_hint_${i}`);
+    hintEl.className = 'answer-hint show correct';
+    hintEl.textContent = `💡 参考关键词：${item.kw.join('、')}`;
+  });
+
+  // 简答题
+  essayData.forEach((item, i) => {
+    const hintEl = document.getElementById(`essay_hint_${i}`);
+    hintEl.className = 'answer-hint show correct';
+    hintEl.textContent = `💡 参考要点：${item.kw.join('、')}`;
+  });
+}
+
+function resetExam() {
+  if (!confirm('确定要重新开始考试吗？所有作答内容将被清除。')) return;
+
+  // 清除计时
+  clearInterval(timerInterval);
+  timerSeconds = 0;
+  document.getElementById('timerDisplay').textContent = '00:00:00';
+  startTimer();
+
+  // 清除选择
+  userChoices = {};
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected', 'correct-answer', 'wrong-answer'));
+
+  // 清除填空
+  document.querySelectorAll('.text-input').forEach(inp => {
+    inp.value = '';
+    inp.classList.remove('correct', 'wrong');
+    inp.disabled = false;
+  });
+
+  // 清除文本域
+  document.querySelectorAll('.text-area').forEach(ta => {
+    ta.value = '';
+    ta.disabled = false;
+  });
+
+  // 清除提示
+  document.querySelectorAll('.answer-hint').forEach(h => {
+    h.className = 'answer-hint';
+    h.textContent = '';
+  });
+
+  // 清除题目状态
+  document.querySelectorAll('.question').forEach(q => q.classList.remove('correct', 'wrong', 'partial'));
+
+  // 隐藏成绩
+  document.getElementById('scorePanel').classList.remove('show');
+
+  // 重新开始时也打乱选择题顺序
+  shuffleChoiceData();
+  renderChoiceQuestions();
+
+  // 重置进度
+  updateProgress();
+
+  // 回到第一部分
+  switchSection(0);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== 洗牌函数 ====================
+function shuffleChoiceData() {
+  for (let i = choiceData.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [choiceData[i], choiceData[j]] = [choiceData[j], choiceData[i]];
+  }
+  userChoices = {};
+}
+
+// ==================== 初始化 ====================
+renderChoiceQuestions();
+renderFillQuestions();
+renderTermQuestions();
+renderEssayQuestions();
+startTimer();
+updateProgress();
+</script>
+</body>
+</html>
